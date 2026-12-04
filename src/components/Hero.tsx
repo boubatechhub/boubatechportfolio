@@ -73,13 +73,15 @@ export function Hero({
       <div className={`relative z-10 ${PAGE_CONTAINER_CLASS} w-full`}>
         <motion.p
           {...fade(0)}
-          className="mb-8 inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-[#fffefb]/70 py-1.5 pl-2.5 pr-4 text-sm text-white/70 backdrop-blur-sm md:mb-10"
+          className="mb-8 flex items-center gap-3 text-[0.95rem] text-white/60 md:mb-10"
         >
-          <span className="relative flex h-2 w-2" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/50 motion-reduce:animate-none" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+          <span className="h-px w-10 bg-brand-orange" aria-hidden />
+          <span>
+            En recherche d&apos;
+            <span className="font-serif-accent text-[1.2em] text-white">
+              alternance
+            </span>
           </span>
-          Disponible pour une alternance
         </motion.p>
 
         <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-12">
