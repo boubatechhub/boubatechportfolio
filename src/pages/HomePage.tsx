@@ -41,7 +41,6 @@ import {
   Squiggle,
   Star,
   Swatches,
-  Underline,
 } from "../components/canvas/CanvasObjects";
 
 type Section = "projets" | "creations" | "competences" | "parcours" | "apropos" | "contact";
@@ -287,9 +286,8 @@ export function HomePage() {
       >
         {firstName}{" "}
         {lastName ? (
-          <span className="relative inline-block font-serif-accent text-brand-orange">
+          <span className="font-serif-accent text-brand-orange">
             {lastName}
-            <Underline className="absolute -bottom-2 left-0 h-3 w-full xl:-bottom-3 xl:h-4" />
           </span>
         ) : null}
       </motion.h1>
@@ -403,9 +401,9 @@ export function HomePage() {
     <div className="canvas-dots relative h-[100dvh] w-full overflow-hidden selection:bg-brand-orange selection:text-[#fffefb]">
       {isDesktop ? (
         <div className="relative flex h-full flex-col">
-          <header className="shrink-0 px-6 pt-5">{nav}</header>
+          <header className="relative z-[69] shrink-0 px-6 pt-5">{nav}</header>
 
-          <main ref={boundsRef} className="relative min-h-0 flex-1">
+          <main ref={boundsRef} className="relative isolate min-h-0 flex-1">
             {/* Croquis décoratifs */}
             <Star className="pointer-events-none absolute left-[27%] top-[9%] h-12 w-12 rotate-12" />
             <Squiggle className="pointer-events-none absolute bottom-[20%] left-[26%] h-14 w-28 -rotate-6" />
@@ -584,6 +582,28 @@ export function HomePage() {
           <footer className="flex shrink-0 justify-center">{footer}</footer>
         </div>
       )}
+
+      {/* Voile : quand un panneau est ouvert, la toile passe à l'arrière-plan. */}
+      <AnimatePresence>
+        {isDesktop && open.length > 0 ? (
+          <motion.button
+            key="voile"
+            type="button"
+            aria-label="Fermer les panneaux"
+            tabIndex={-1}
+            onClick={() => {
+              slots.current.clear();
+              nextSlot.current = 0;
+              setOpen([]);
+            }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-[65] cursor-default bg-[#f7f5f1]/75 backdrop-blur-[6px]"
+          />
+        ) : null}
+      </AnimatePresence>
 
       <AnimatePresence>{open.map((key, i) => renderPanel(key, i))}</AnimatePresence>
     </div>

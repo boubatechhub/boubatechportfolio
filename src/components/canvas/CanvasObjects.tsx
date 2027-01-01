@@ -282,19 +282,6 @@ export function Squiggle({ className = "" }: { className?: string }) {
   );
 }
 
-export function Underline({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 300 20" preserveAspectRatio="none" className={className} aria-hidden fill="none">
-      <path
-        d="M3 13c60-8 140-11 200-8 30 2 60 4 94 1"
-        stroke="#e2691f"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export function Swatches({ className = "" }: { className?: string }) {
   return (
     <span className={`flex items-center gap-1.5 ${className}`} aria-hidden>
