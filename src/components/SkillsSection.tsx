@@ -26,7 +26,7 @@ type Row =
 /** Hauteur de scroll (en vh) consacrée au passage d'une ligne à la suivante. */
 const ROW_SCROLL_VH = 13;
 
-function SkillIcon({ skill, className }: { skill: Skill; className: string }) {
+export function SkillIcon({ skill, className }: { skill: Skill; className: string }) {
   const [failed, setFailed] = useState(false);
   if (!skill.icon || failed) {
     return (
