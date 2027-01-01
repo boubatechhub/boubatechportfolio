@@ -27,7 +27,9 @@ import {
   ProjectPanel,
   ProjectsPanel,
   SkillsPanel,
+  projectCover,
 } from "../components/canvas/PanelContents";
+import { Taskbar, type TaskbarApp } from "../components/canvas/Taskbar";
 import {
   CanvasItem,
   CursorTag,
@@ -100,34 +102,63 @@ export function HomePage() {
 
   /** Panneaux ouverts, du plus bas au plus haut (le dernier a le focus). */
   const [open, setOpen] = useState<PanelKey[]>([]);
+  /** Panneaux réduits dans la barre des tâches (toujours ouverts, mais masqués). */
+  const [minimized, setMinimized] = useState<PanelKey[]>([]);
   /** Emplacement (décalage) fixé à l'ouverture, pour qu'un panneau ne saute pas quand on le reprend. */
   const slots = useRef(new Map<PanelKey, number>());
   const nextSlot = useRef(0);
 
+  const visible = open.filter((k) => !minimized.includes(k));
+  const topKey = visible[visible.length - 1] ?? null;
+
+  /** Retour à l'accueil : tout se ferme. */
+  const goHome = useCallback(() => {
+    slots.current.clear();
+    nextSlot.current = 0;
+    setOpen([]);
+    setMinimized([]);
+  }, []);
+
   const openPanel = useCallback((key: PanelKey) => {
     if (!slots.current.has(key)) slots.current.set(key, nextSlot.current++);
+    setMinimized((prev) => prev.filter((k) => k !== key));
     setOpen((prev) => [...prev.filter((k) => k !== key), key]);
   }, []);
-  const closePanel = useCallback((key: PanelKey) => {
-    slots.current.delete(key);
-    if (slots.current.size === 0) nextSlot.current = 0;
-    setOpen((prev) => prev.filter((k) => k !== key));
+
+  const closePanel = useCallback(
+    (key: PanelKey) => {
+      // Fermer un projet (plein écran) ramène à l'accueil.
+      if (key.startsWith("projet:")) {
+        goHome();
+        return;
+      }
+      slots.current.delete(key);
+      if (slots.current.size === 0) nextSlot.current = 0;
+      setMinimized((prev) => prev.filter((k) => k !== key));
+      setOpen((prev) => prev.filter((k) => k !== key));
+    },
+    [goHome],
+  );
+
+  const minimizePanel = useCallback((key: PanelKey) => {
+    setMinimized((prev) => (prev.includes(key) ? prev : [...prev, key]));
   }, []);
+
+  /** Clic dans la barre des tâches : ouvrir, remettre au premier plan, ou réduire. */
+  const onTaskbarApp = (key: PanelKey) => {
+    if (!open.includes(key) || minimized.includes(key) || key !== topKey) openPanel(key);
+    else minimizePanel(key);
+  };
 
   // Échap ferme le panneau du dessus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen((prev) => {
-        const top = prev[prev.length - 1];
-        if (top) slots.current.delete(top);
-        if (prev.length <= 1) nextSlot.current = 0;
-        return prev.slice(0, -1);
-      });
+      if (e.key !== "Escape" || !topKey) return;
+      closePanel(topKey);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [topKey, closePanel]);
 
   // Les liens partagés vers l'ancienne page (#projets, #contact…) ouvrent le bon panneau.
   useEffect(() => {
@@ -162,18 +193,19 @@ export function HomePage() {
     const common = {
       order,
       slot: slots.current.get(key) ?? 0,
-      isTop: order === open.length - 1,
+      isTop: key === topKey,
       isDesktop,
       boundsRef,
       onClose: () => closePanel(key),
+      onMinimize: () => minimizePanel(key),
       onFocus: () => {
-        if (order !== open.length - 1) openPanel(key);
+        if (key !== topKey) openPanel(key);
       },
     };
     let label: string;
     let title: ReactNode;
     let body: ReactNode;
-    let width: "md" | "lg" = "lg";
+    let fullscreen = false;
 
     if (key.startsWith("projet:")) {
       const project = projectById(key.slice(7));
@@ -181,6 +213,7 @@ export function HomePage() {
       label = `projet / ${project.title}`;
       title = project.title;
       body = <ProjectPanel project={project} />;
+      fullscreen = true;
     } else {
       switch (key as Section) {
         case "projets":
@@ -241,19 +274,31 @@ export function HomePage() {
           label = "contact";
           title = "Me contacter";
           body = <ContactPanel />;
-          width = "lg";
           break;
       }
     }
 
     return (
-      <Panel key={key} label={label} title={title} width={width} {...common}>
+      <Panel key={key} label={label} title={title} fullscreen={fullscreen} {...common}>
         {body}
       </Panel>
     );
   };
 
   const isOpen = (key: Section) => open.includes(key);
+
+  /** Toutes les « applications » + les projets ouverts, pour la barre des tâches. */
+  const taskbarApps: TaskbarApp[] = [
+    ...SECTIONS.map((s) => ({ key: s.key, label: s.label, icon: s.icon })),
+    ...open
+      .filter((k) => k.startsWith("projet:"))
+      .flatMap((k) => {
+        const project = projectById(k.slice(7));
+        return project
+          ? [{ key: k, label: project.title, thumb: projectCover(project) }]
+          : [];
+      }),
+  ];
 
   const fade = (delay: number) =>
     reduceMotion
@@ -585,17 +630,13 @@ export function HomePage() {
 
       {/* Voile : quand un panneau est ouvert, la toile passe à l'arrière-plan. */}
       <AnimatePresence>
-        {isDesktop && open.length > 0 ? (
+        {isDesktop && visible.length > 0 ? (
           <motion.button
             key="voile"
             type="button"
             aria-label="Fermer les panneaux"
             tabIndex={-1}
-            onClick={() => {
-              slots.current.clear();
-              nextSlot.current = 0;
-              setOpen([]);
-            }}
+            onClick={goHome}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -605,7 +646,26 @@ export function HomePage() {
         ) : null}
       </AnimatePresence>
 
-      <AnimatePresence>{open.map((key, i) => renderPanel(key, i))}</AnimatePresence>
+      <AnimatePresence>
+        {open.map((key, i) => (minimized.includes(key) ? null : renderPanel(key, i)))}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {open.length > 0 ? (
+          <Taskbar
+            key="barre-des-taches"
+            apps={taskbarApps}
+            openKeys={open}
+            activeKey={topKey}
+            minimizedKeys={minimized}
+            onHome={goHome}
+            onApp={(key) => onTaskbarApp(key as PanelKey)}
+            onCv={openCv}
+            isDesktop={isDesktop}
+            reduceMotion={reduceMotion}
+          />
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

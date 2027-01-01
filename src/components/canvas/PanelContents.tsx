@@ -178,7 +178,7 @@ export function ProjectPanel({ project }: { project: Project }) {
       <Cover
         src={projectCover(project)}
         alt={project.title}
-        className="aspect-[16/9] w-full rounded-2xl border border-white/10"
+        className="aspect-[16/9] max-h-[50dvh] w-full rounded-2xl border border-white/10"
       />
       <div className="grid gap-6 md:grid-cols-[1fr_14rem]">
         <div className="space-y-4">
