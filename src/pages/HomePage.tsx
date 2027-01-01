@@ -512,6 +512,19 @@ export function HomePage() {
               reduceMotion={reduceMotion}
             >
               <NoteVisual />
+              {/* Le curseur « Recruteur » fait le tour du post-it (et le suit si on le déplace). */}
+              <CursorTag
+                label="Recruteur"
+                color="#e2691f"
+                position={{ left: 0, top: 0 }}
+                path={{
+                  x: [-34, 50, 100, 100, 40, -40, -34],
+                  y: [-30, -44, -20, 110, 150, 100, -30],
+                }}
+                duration={12}
+                repeatType="loop"
+                reduceMotion={reduceMotion}
+              />
             </CanvasItem>
 
             <CanvasItem
@@ -527,14 +540,6 @@ export function HomePage() {
             </CanvasItem>
 
             {/* Curseurs */}
-            <CursorTag
-              label="Recruteur"
-              color="#e2691f"
-              position={{ right: "15%", top: "60%" }}
-              path={{ x: [0, -14, 8, -6], y: [0, 24, 52, 14] }}
-              duration={9}
-              reduceMotion={reduceMotion}
-            />
             <CursorTag
               label="Client"
               color="#1a1814"

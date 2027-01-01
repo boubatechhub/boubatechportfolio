@@ -305,9 +305,19 @@ type CursorTagProps = {
   duration: number;
   position: CSSProperties;
   reduceMotion: boolean;
+  /** « loop » fait le tour complet (orbite) ; « mirror » fait l'aller-retour. */
+  repeatType?: "loop" | "mirror";
 };
 
-export function CursorTag({ label, color, path, duration, position, reduceMotion }: CursorTagProps) {
+export function CursorTag({
+  label,
+  color,
+  path,
+  duration,
+  position,
+  reduceMotion,
+  repeatType = "mirror",
+}: CursorTagProps) {
   return (
     <motion.div
       className="pointer-events-none absolute z-[5] flex items-start will-change-transform"
@@ -324,8 +334,8 @@ export function CursorTag({ label, color, path, duration, position, reduceMotion
           ? { duration: 0.3 }
           : {
               opacity: { duration: 0.5, delay: 1 },
-              x: { duration, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" },
-              y: { duration, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" },
+              x: { duration, repeat: Infinity, repeatType, ease: "easeInOut" },
+              y: { duration, repeat: Infinity, repeatType, ease: "easeInOut" },
             }
       }
     >
