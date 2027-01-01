@@ -100,42 +100,29 @@ export function HomePage() {
     usePublishedProjects();
   const { contentWorks, experiences, education, skills, settings } = usePortfolioData();
 
-  /** Panneaux ouverts, du plus bas au plus haut (le dernier a le focus). */
+  /** Panneau ouvert (un seul à la fois : en ouvrir un ferme l'autre). */
   const [open, setOpen] = useState<PanelKey[]>([]);
-  /** Panneaux réduits dans la barre des tâches (toujours ouverts, mais masqués). */
+  /** Panneau réduit dans la barre des tâches (toujours ouvert, mais masqué). */
   const [minimized, setMinimized] = useState<PanelKey[]>([]);
-  /** Emplacement (décalage) fixé à l'ouverture, pour qu'un panneau ne saute pas quand on le reprend. */
-  const slots = useRef(new Map<PanelKey, number>());
-  const nextSlot = useRef(0);
 
   const visible = open.filter((k) => !minimized.includes(k));
   const topKey = visible[visible.length - 1] ?? null;
 
   /** Retour à l'accueil : tout se ferme. */
   const goHome = useCallback(() => {
-    slots.current.clear();
-    nextSlot.current = 0;
     setOpen([]);
     setMinimized([]);
   }, []);
 
   const openPanel = useCallback((key: PanelKey) => {
-    if (!slots.current.has(key)) slots.current.set(key, nextSlot.current++);
-    setMinimized((prev) => prev.filter((k) => k !== key));
-    setOpen((prev) => [...prev.filter((k) => k !== key), key]);
+    setMinimized([]);
+    setOpen([key]);
   }, []);
 
+  /** Fermer ramène à l'accueil. */
   const closePanel = useCallback(
-    (key: PanelKey) => {
-      // Fermer un projet (plein écran) ramène à l'accueil.
-      if (key.startsWith("projet:")) {
-        goHome();
-        return;
-      }
-      slots.current.delete(key);
-      if (slots.current.size === 0) nextSlot.current = 0;
-      setMinimized((prev) => prev.filter((k) => k !== key));
-      setOpen((prev) => prev.filter((k) => k !== key));
+    (_key: PanelKey) => {
+      goHome();
     },
     [goHome],
   );
@@ -192,7 +179,7 @@ export function HomePage() {
   const renderPanel = (key: PanelKey, order: number) => {
     const common = {
       order,
-      slot: slots.current.get(key) ?? 0,
+      slot: 0,
       isTop: key === topKey,
       isDesktop,
       boundsRef,
@@ -543,16 +530,16 @@ export function HomePage() {
             <CursorTag
               label="Recruteur"
               color="#e2691f"
-              position={{ left: "15%", top: "30%" }}
-              path={{ x: [0, 40, -10, 30], y: [0, 30, 60, 20] }}
+              position={{ right: "15%", top: "60%" }}
+              path={{ x: [0, -14, 8, -6], y: [0, 24, 52, 14] }}
               duration={9}
               reduceMotion={reduceMotion}
             />
             <CursorTag
               label="Client"
               color="#1a1814"
-              position={{ right: "8%", top: "45%" }}
-              path={{ x: [0, -50, -20, -60], y: [0, 20, -30, 10] }}
+              position={{ left: "19%", top: "24%" }}
+              path={{ x: [0, 20, -6, 14], y: [0, 18, 36, 8] }}
               duration={11}
               reduceMotion={reduceMotion}
             />
@@ -641,7 +628,7 @@ export function HomePage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[65] cursor-default bg-[#f7f5f1]/75 backdrop-blur-[6px]"
+            className="fixed inset-0 z-[65] cursor-default bg-[#f7f5f1]/[0.88]"
           />
         ) : null}
       </AnimatePresence>

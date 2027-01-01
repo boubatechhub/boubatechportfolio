@@ -310,7 +310,7 @@ type CursorTagProps = {
 export function CursorTag({ label, color, path, duration, position, reduceMotion }: CursorTagProps) {
   return (
     <motion.div
-      className="pointer-events-none absolute z-[5] flex items-start"
+      className="pointer-events-none absolute z-[5] flex items-start will-change-transform"
       style={position}
       aria-hidden
       initial={{ opacity: 0 }}
@@ -329,7 +329,7 @@ export function CursorTag({ label, color, path, duration, position, reduceMotion
             }
       }
     >
-      <svg width="18" height="20" viewBox="0 0 18 20" className="drop-shadow-sm">
+      <svg width="18" height="20" viewBox="0 0 18 20">
         <path
           d="M1.5 1.5l14 7.2-6.2 1.6-3.1 6.2z"
           fill={color}

@@ -58,7 +58,7 @@ export function Taskbar({
       animate={reduceMotion ? { opacity: 1 } : { y: 0 }}
       exit={reduceMotion ? { opacity: 0 } : { y: "100%" }}
       transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-      className="fixed inset-x-0 bottom-0 z-[95] flex h-14 items-center gap-2 border-t border-[#fffefb]/10 bg-[#1a1814]/95 px-2 text-[#fffefb] backdrop-blur-xl sm:px-3"
+      className="fixed inset-x-0 bottom-0 z-[95] flex h-14 items-center gap-2 border-t border-[#fffefb]/10 bg-[#1a1814] px-2 text-[#fffefb] sm:px-3"
     >
       <button
         type="button"

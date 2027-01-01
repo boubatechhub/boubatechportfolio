@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useMotionValue, useSpring } from "motion/react";
 
 const isFineMouse = () =>
   typeof window !== "undefined" &&
@@ -7,18 +7,26 @@ const isFineMouse = () =>
   !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
   window.innerWidth >= 1024;
 
+/**
+ * Curseur personnalisé. La position passe par des motion values : aucun rendu React
+ * à chaque mouvement de souris, seulement un transform sur deux éléments.
+ */
 export function CustomCursor() {
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [isHovering, setIsHovering] = useState(false);
   const active = useRef(isFineMouse());
+  const [isHovering, setIsHovering] = useState(false);
+
+  const x = useMotionValue(-100);
+  const y = useMotionValue(-100);
+  const ringX = useSpring(x, { damping: 22, stiffness: 380, mass: 0.45 });
+  const ringY = useSpring(y, { damping: 22, stiffness: 380, mass: 0.45 });
 
   useEffect(() => {
     if (!active.current) return;
 
     const handleMouseMove = (e: MouseEvent) => {
-      setPosition({ x: e.clientX, y: e.clientY });
+      x.set(e.clientX);
+      y.set(e.clientY);
     };
-
     const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       setIsHovering(!!target.closest("button, a, input, textarea"));
@@ -30,42 +38,27 @@ export function CustomCursor() {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseover", handleMouseOver);
     };
-  }, []);
+  }, [x, y]);
 
   if (!active.current) return null;
 
   return (
     <>
-      {/* Outer ring */}
+      {/* Anneau */}
       <motion.div
-        animate={{
-          x: position.x - 18,
-          y: position.y - 18,
-          scale: isHovering ? 1.35 : 1,
-          borderColor: isHovering
-            ? "rgba(242, 125, 38, 0.75)"
-            : "rgba(255, 255, 255, 0.25)",
-          opacity: isHovering ? 0.95 : 0.7,
-        }}
-        transition={{ type: "spring", damping: 22, stiffness: 380, mass: 0.45 }}
-        className="pointer-events-none fixed left-0 top-0 z-[9999] hidden h-9 w-9 rounded-full border pointer-fine:lg:block"
+        style={{ x: ringX, y: ringY, translateX: "-50%", translateY: "-50%" }}
+        className={`pointer-events-none fixed left-0 top-0 z-[9999] hidden h-9 w-9 rounded-full border transition-[scale,border-color,opacity] duration-200 will-change-transform pointer-fine:lg:block ${
+          isHovering
+            ? "scale-[1.35] border-[rgba(242,125,38,0.75)] opacity-95"
+            : "border-[rgba(26,24,20,0.25)] opacity-70"
+        }`}
       />
-
-      {/* Inner dot */}
+      {/* Point */}
       <motion.div
-        animate={{
-          x: position.x - 3,
-          y: position.y - 3,
-          scale: isHovering ? 1.1 : 1,
-          backgroundColor: isHovering
-            ? "rgba(242, 125, 38, 0.95)"
-            : "rgba(255, 255, 255, 0.65)",
-          boxShadow: isHovering
-            ? "0 0 18px rgba(242, 125, 38, 0.35)"
-            : "0 0 12px rgba(255, 255, 255, 0.12)",
-        }}
-        transition={{ type: "spring", damping: 30, stiffness: 650, mass: 0.35 }}
-        className="pointer-events-none fixed left-0 top-0 z-[9999] hidden h-1.5 w-1.5 rounded-full pointer-fine:lg:block"
+        style={{ x, y, translateX: "-50%", translateY: "-50%" }}
+        className={`pointer-events-none fixed left-0 top-0 z-[9999] hidden h-1.5 w-1.5 rounded-full will-change-transform pointer-fine:lg:block ${
+          isHovering ? "bg-[rgba(242,125,38,0.95)]" : "bg-[rgba(26,24,20,0.55)]"
+        }`}
       />
     </>
   );
