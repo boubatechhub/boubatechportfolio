@@ -6,7 +6,7 @@ import { CookieBanner } from "./components/layout/CookieBanner";
 import { CustomCursor } from "./components/layout/CustomCursor";
 import { SeoManager } from "./components/layout/SeoManager";
 import { SplashScreen } from "./components/SplashScreen";
-import { PortfolioPage } from "./pages/PortfolioPage";
+import { HomePage } from "./pages/HomePage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { ProjectCaseStudyPage } from "./components/project/ProjectCaseStudyPage";
@@ -53,7 +53,7 @@ function AppShell({
       <CustomCursor />
       <Suspense fallback={<AuthSpinner />}>
         <Routes>
-          <Route path="/" element={<PortfolioPage />} />
+          <Route path="/" element={<HomePage />} />
           <Route path="/projets" element={<ProjectsPage />} />
           <Route path="/projets/:slug" element={<ProjectDetailRoute />} />
           <Route path="/uiux/:id" element={<UiUxCaseStudyPage />} />
