@@ -224,70 +224,17 @@ const NOTE_LINES = [
 
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
-/**
- * Post-it de contact. Le curseur « Recruteur » souligne chaque ligne l'une après
- * l'autre, puis le trait s'efface, en boucle.
- */
-export function NoteVisual({ reduceMotion }: { reduceMotion: boolean }) {
-  const [scope, animate] = useAnimate<HTMLSpanElement>();
-  const lineRefs = useRef<(HTMLSpanElement | null)[]>([]);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    let cancelled = false;
-    const cursor = scope.current?.querySelector<HTMLElement>("[data-note-cursor]");
-    if (!cursor) return;
-
-    const run = async () => {
-      await wait(1400);
-      while (!cancelled) {
-        for (let i = 0; i < NOTE_LINES.length && !cancelled; i += 1) {
-          const line = lineRefs.current[i];
-          const mark = line?.querySelector<HTMLElement>("[data-note-mark]");
-          if (!line || !mark) continue;
-          const x0 = line.offsetLeft;
-          const x1 = x0 + line.offsetWidth;
-          const y = line.offsetTop + line.offsetHeight + 1;
-
-          // 1. le curseur rejoint le début de la ligne
-          await animate(cursor, { x: x0 - 2, y, opacity: 1 }, { duration: 0.55, ease: "easeInOut" });
-          if (cancelled) return;
-          // 2. il souligne la ligne
-          await animate(mark, { originX: 0 }, { duration: 0 });
-          await Promise.all([
-            animate(cursor, { x: x1 }, { duration: 0.8, ease: "easeInOut" }),
-            animate(mark, { scaleX: 1 }, { duration: 0.8, ease: "easeInOut" }),
-          ]);
-          if (cancelled) return;
-          await wait(450);
-          // 3. le trait s'efface (de gauche à droite)
-          await animate(mark, { originX: 1 }, { duration: 0 });
-          await animate(mark, { scaleX: 0 }, { duration: 0.45, ease: "easeIn" });
-          if (cancelled) return;
-        }
-        await wait(900);
-      }
-    };
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, [animate, reduceMotion, scope]);
-
+/** Post-it de contact. Les traits sous les lignes sont animés par `RecruiterDemo`. */
+export function NoteVisual({ noteRef }: { noteRef?: RefObject<HTMLSpanElement | null> }) {
   return (
     <span
-      ref={scope}
+      ref={noteRef}
       className="relative block w-[clamp(150px,11.5vw,200px)] bg-[#ffe7a3] px-4 pb-5 pt-6 shadow-[0_14px_24px_-14px_rgba(26,24,20,0.45)]"
     >
       <span className="absolute left-1/2 top-0 h-4 w-14 -translate-x-1/2 -translate-y-1/2 rotate-[-3deg] bg-[#fffefb]/70" />
-      {NOTE_LINES.map((line, i) => (
+      {NOTE_LINES.map((line) => (
         <span key={line.text} className="block">
-          <span
-            ref={(el) => {
-              lineRefs.current[i] = el;
-            }}
-            className={`relative inline-block whitespace-nowrap ${line.className}`}
-          >
+          <span data-note-line className={`relative inline-block whitespace-nowrap ${line.className}`}>
             {line.text}
             <span
               data-note-mark
@@ -298,28 +245,134 @@ export function NoteVisual({ reduceMotion }: { reduceMotion: boolean }) {
           </span>
         </span>
       ))}
-
-      {!reduceMotion ? (
-        <span
-          data-note-cursor
-          className="pointer-events-none absolute left-0 top-0 z-10 flex items-start opacity-0 will-change-transform"
-          aria-hidden
-        >
-          <svg width="18" height="20" viewBox="0 0 18 20" className="-translate-x-[2px] -translate-y-[2px]">
-            <path
-              d="M1.5 1.5l14 7.2-6.2 1.6-3.1 6.2z"
-              fill="#e2691f"
-              stroke="#fffefb"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="ml-0.5 mt-3 rounded-full bg-brand-orange px-2 py-0.5 font-sans text-[0.68rem] font-medium text-[#fffefb] shadow-sm">
-            Recruteur
-          </span>
-        </span>
-      ) : null}
+      {/* Repère invisible : sert à convertir un point du post-it (incliné) en coordonnées écran. */}
+      <span data-note-probe className="pointer-events-none absolute h-0 w-0" aria-hidden />
     </span>
+  );
+}
+
+/**
+ * Démo du curseur « Recruteur » : il souligne chaque ligne du post-it (le trait
+ * s'efface ensuite), puis va « cliquer » sur le bouton Me contacter. Le clic est
+ * simulé (pression + onde) : aucun événement n'est déclenché.
+ */
+export function RecruiterDemo({
+  noteRef,
+  targetRef,
+}: {
+  noteRef: RefObject<HTMLSpanElement | null>;
+  targetRef: RefObject<HTMLButtonElement | null>;
+}) {
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+
+  useEffect(() => {
+    let cancelled = false;
+    const cursor = scope.current;
+    if (!cursor) return;
+
+    /** Point local du post-it → coordonnées écran (tient compte de l'inclinaison). */
+    const toScreen = (x: number, y: number) => {
+      const probe = noteRef.current?.querySelector<HTMLElement>("[data-note-probe]");
+      if (!probe) return null;
+      probe.style.left = `${x}px`;
+      probe.style.top = `${y}px`;
+      const r = probe.getBoundingClientRect();
+      return { x: r.left, y: r.top };
+    };
+
+    const underline = async (line: HTMLElement) => {
+      const mark = line.querySelector<HTMLElement>("[data-note-mark]");
+      const y = line.offsetTop + line.offsetHeight + 1;
+      const start = toScreen(line.offsetLeft - 2, y);
+      const end = toScreen(line.offsetLeft + line.offsetWidth, y);
+      if (!mark || !start || !end) return;
+
+      await animate(cursor, { x: start.x, y: start.y, opacity: 1 }, { duration: 0.6, ease: "easeInOut" });
+      if (cancelled) return;
+      await animate(mark, { originX: 0 }, { duration: 0 });
+      await Promise.all([
+        animate(cursor, { x: end.x, y: end.y }, { duration: 0.8, ease: "easeInOut" }),
+        animate(mark, { scaleX: 1 }, { duration: 0.8, ease: "easeInOut" }),
+      ]);
+      if (cancelled) return;
+      await wait(450);
+      await animate(mark, { originX: 1 }, { duration: 0 });
+      await animate(mark, { scaleX: 0 }, { duration: 0.45, ease: "easeIn" });
+    };
+
+    const fakeClick = async () => {
+      const btn = targetRef.current;
+      const r = btn?.getBoundingClientRect();
+      if (!btn || !r || r.width === 0) return;
+      const x = r.left + r.width * 0.6;
+      const y = r.top + r.height * 0.55;
+
+      await animate(cursor, { x, y }, { duration: 1.1, ease: [0.65, 0, 0.35, 1] });
+      if (cancelled) return;
+      await wait(180);
+
+      const ripple = btn.querySelector<HTMLElement>("[data-click-ripple]");
+      if (ripple) {
+        ripple.style.left = `${x - r.left}px`;
+        ripple.style.top = `${y - r.top}px`;
+        void animate(ripple, { scale: [0, 1], opacity: [0.6, 0] }, { duration: 0.6, ease: "easeOut" });
+      }
+      await Promise.all([
+        animate(cursor, { scale: [1, 0.8, 1] }, { duration: 0.32, ease: "easeInOut" }),
+        animate(btn, { scale: [1, 0.94, 1] }, { duration: 0.32, ease: "easeInOut" }),
+      ]);
+      await wait(900);
+    };
+
+    const run = async () => {
+      await wait(1400);
+      // Apparition directement à côté du post-it (pas de trajet depuis le coin de l'écran).
+      const first = noteRef.current?.querySelector<HTMLElement>("[data-note-line]");
+      if (first) {
+        const p = toScreen(first.offsetLeft - 30, first.offsetTop - 20);
+        if (p) await animate(cursor, { x: p.x, y: p.y }, { duration: 0 });
+      }
+      while (!cancelled) {
+        const note = noteRef.current;
+        if (!note) {
+          await wait(500);
+          continue;
+        }
+        const lines = Array.from(note.querySelectorAll<HTMLElement>("[data-note-line]"));
+        for (const line of lines) {
+          if (cancelled) return;
+          await underline(line);
+        }
+        if (cancelled) return;
+        await fakeClick();
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [animate, noteRef, scope, targetRef]);
+
+  return (
+    <div
+      ref={scope}
+      className="pointer-events-none fixed left-0 top-0 flex origin-top-left items-start opacity-0 will-change-transform"
+      style={{ zIndex: 2_000_000 }}
+      aria-hidden
+    >
+      <svg width="18" height="20" viewBox="0 0 18 20" className="-translate-x-[2px] -translate-y-[2px]">
+        <path
+          d="M1.5 1.5l14 7.2-6.2 1.6-3.1 6.2z"
+          fill="#e2691f"
+          stroke="#fffefb"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="ml-0.5 mt-3 rounded-full bg-brand-orange px-2 py-0.5 text-[0.68rem] font-medium text-[#fffefb] shadow-sm">
+        Recruteur
+      </span>
+    </div>
   );
 }
 

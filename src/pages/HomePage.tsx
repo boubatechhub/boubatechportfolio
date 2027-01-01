@@ -39,6 +39,7 @@ import {
   PhoneVisual,
   PhotoVisual,
   ProjectsVisual,
+  RecruiterDemo,
   SkillsVisual,
   Squiggle,
   Star,
@@ -95,6 +96,8 @@ export function HomePage() {
   const reduceMotion = usePrefersReducedMotion();
   const isDesktop = useMediaQuery(CANVAS_QUERY);
   const boundsRef = useRef<HTMLDivElement>(null);
+  const noteRef = useRef<HTMLSpanElement>(null);
+  const contactButtonRef = useRef<HTMLButtonElement>(null);
 
   const { projects, loading: projectsLoading, error: projectsError } =
     usePublishedProjects();
@@ -345,9 +348,17 @@ export function HomePage() {
         </button>
         <button
           type="button"
+          ref={contactButtonRef}
           onClick={() => openPanel("contact")}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand-orange px-6 text-[0.95rem] font-medium text-[#fffefb] transition-[background-color,transform] duration-200 hover:bg-[#c95a16] active:scale-[0.97]"
+          className="relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-full bg-brand-orange px-6 text-[0.95rem] font-medium text-[#fffefb] transition-[background-color,scale] duration-200 hover:bg-[#c95a16] active:scale-[0.97]"
         >
+          {/* Onde du « clic » simulé par le curseur Recruteur */}
+          <span
+            data-click-ripple
+            className="pointer-events-none absolute h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#fffefb]/70"
+            style={{ transform: "scale(0)", opacity: 0 }}
+            aria-hidden
+          />
           Me contacter
         </button>
       </motion.div>
@@ -511,7 +522,7 @@ export function HomePage() {
               boundsRef={boundsRef}
               reduceMotion={reduceMotion}
             >
-              <NoteVisual reduceMotion={reduceMotion} />
+              <NoteVisual noteRef={noteRef} />
             </CanvasItem>
 
             <CanvasItem
@@ -543,6 +554,10 @@ export function HomePage() {
               duration={13}
               reduceMotion={reduceMotion}
             />
+
+            {!reduceMotion ? (
+              <RecruiterDemo noteRef={noteRef} targetRef={contactButtonRef} />
+            ) : null}
 
             {/* Bloc central */}
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center pb-10">
