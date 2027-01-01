@@ -1,5 +1,12 @@
-import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { motion } from "motion/react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { motion, useAnimate } from "motion/react";
 import { FileText, User } from "lucide-react";
 import type { ContentWork, Project, SkillGroup } from "../../types";
 import { SkillIcon } from "../SkillsSection";
@@ -209,17 +216,109 @@ export function FolderVisual({ count }: { count: number }) {
   );
 }
 
-export function NoteVisual() {
+const NOTE_LINES = [
+  { text: "Un projet ?", className: "font-serif-accent text-[clamp(1.2rem,1.5vw,1.45rem)] leading-[1.15] text-[#1a1814]" },
+  { text: "Une alternance ?", className: "font-serif-accent text-[clamp(1.2rem,1.5vw,1.45rem)] leading-[1.15] text-[#1a1814]" },
+  { text: "Écris-moi →", className: "mt-3 text-sm font-medium text-[#1a1814]/75 group-hover:text-brand-orange" },
+] as const;
+
+const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+/**
+ * Post-it de contact. Le curseur « Recruteur » souligne chaque ligne l'une après
+ * l'autre, puis le trait s'efface, en boucle.
+ */
+export function NoteVisual({ reduceMotion }: { reduceMotion: boolean }) {
+  const [scope, animate] = useAnimate<HTMLSpanElement>();
+  const lineRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    let cancelled = false;
+    const cursor = scope.current?.querySelector<HTMLElement>("[data-note-cursor]");
+    if (!cursor) return;
+
+    const run = async () => {
+      await wait(1400);
+      while (!cancelled) {
+        for (let i = 0; i < NOTE_LINES.length && !cancelled; i += 1) {
+          const line = lineRefs.current[i];
+          const mark = line?.querySelector<HTMLElement>("[data-note-mark]");
+          if (!line || !mark) continue;
+          const x0 = line.offsetLeft;
+          const x1 = x0 + line.offsetWidth;
+          const y = line.offsetTop + line.offsetHeight + 1;
+
+          // 1. le curseur rejoint le début de la ligne
+          await animate(cursor, { x: x0 - 2, y, opacity: 1 }, { duration: 0.55, ease: "easeInOut" });
+          if (cancelled) return;
+          // 2. il souligne la ligne
+          await animate(mark, { originX: 0 }, { duration: 0 });
+          await Promise.all([
+            animate(cursor, { x: x1 }, { duration: 0.8, ease: "easeInOut" }),
+            animate(mark, { scaleX: 1 }, { duration: 0.8, ease: "easeInOut" }),
+          ]);
+          if (cancelled) return;
+          await wait(450);
+          // 3. le trait s'efface (de gauche à droite)
+          await animate(mark, { originX: 1 }, { duration: 0 });
+          await animate(mark, { scaleX: 0 }, { duration: 0.45, ease: "easeIn" });
+          if (cancelled) return;
+        }
+        await wait(900);
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [animate, reduceMotion, scope]);
+
   return (
-    <span className="relative block w-[clamp(150px,11.5vw,200px)] bg-[#ffe7a3] px-4 pb-5 pt-6 shadow-[0_14px_24px_-14px_rgba(26,24,20,0.45)]">
+    <span
+      ref={scope}
+      className="relative block w-[clamp(150px,11.5vw,200px)] bg-[#ffe7a3] px-4 pb-5 pt-6 shadow-[0_14px_24px_-14px_rgba(26,24,20,0.45)]"
+    >
       <span className="absolute left-1/2 top-0 h-4 w-14 -translate-x-1/2 -translate-y-1/2 rotate-[-3deg] bg-[#fffefb]/70" />
-      <span className="block whitespace-nowrap font-serif-accent text-[clamp(1.2rem,1.5vw,1.45rem)] leading-[1.05] text-[#1a1814]">
-        Un projet ?<br />
-        Une alternance ?
-      </span>
-      <span className="mt-3 block text-sm font-medium text-[#1a1814]/70 underline decoration-[#1a1814]/30 underline-offset-4 group-hover:text-brand-orange">
-        Écris-moi →
-      </span>
+      {NOTE_LINES.map((line, i) => (
+        <span key={line.text} className="block">
+          <span
+            ref={(el) => {
+              lineRefs.current[i] = el;
+            }}
+            className={`relative inline-block whitespace-nowrap ${line.className}`}
+          >
+            {line.text}
+            <span
+              data-note-mark
+              className="absolute -bottom-0.5 left-0 h-[2px] w-full rounded-full bg-brand-orange"
+              style={{ transform: "scaleX(0)", transformOrigin: "0% 50%" }}
+              aria-hidden
+            />
+          </span>
+        </span>
+      ))}
+
+      {!reduceMotion ? (
+        <span
+          data-note-cursor
+          className="pointer-events-none absolute left-0 top-0 z-10 flex items-start opacity-0 will-change-transform"
+          aria-hidden
+        >
+          <svg width="18" height="20" viewBox="0 0 18 20" className="-translate-x-[2px] -translate-y-[2px]">
+            <path
+              d="M1.5 1.5l14 7.2-6.2 1.6-3.1 6.2z"
+              fill="#e2691f"
+              stroke="#fffefb"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="ml-0.5 mt-3 rounded-full bg-brand-orange px-2 py-0.5 font-sans text-[0.68rem] font-medium text-[#fffefb] shadow-sm">
+            Recruteur
+          </span>
+        </span>
+      ) : null}
     </span>
   );
 }
