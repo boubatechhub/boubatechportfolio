@@ -431,6 +431,24 @@ export function HomePage() {
     </motion.nav>
   );
 
+  /** Hors de l'écran d'accueil (un contenu est affiché), le header disparaît : la barre des tâches prend le relais. */
+  const headerHidden = visible.length > 0;
+  const headerNav = (
+    <motion.div
+      animate={
+        headerHidden
+          ? { opacity: 0, y: reduceMotion ? 0 : -24 }
+          : { opacity: 1, y: 0 }
+      }
+      transition={{ duration: 0.3, ease: EASE }}
+      className={headerHidden ? "pointer-events-none" : undefined}
+      aria-hidden={headerHidden || undefined}
+      inert={headerHidden || undefined}
+    >
+      {nav}
+    </motion.div>
+  );
+
   const footer = (
     <p className="text-[0.72rem] text-white/40">
       © {new Date().getFullYear()} {displayName} ·{" "}
@@ -444,7 +462,7 @@ export function HomePage() {
     <div className="canvas-dots relative h-[100dvh] w-full overflow-hidden selection:bg-brand-orange selection:text-[#fffefb]">
       {isDesktop ? (
         <div className="relative flex h-full flex-col">
-          <header className="relative z-[69] shrink-0 px-6 pt-5">{nav}</header>
+          <header className="relative z-[69] shrink-0 px-6 pt-5">{headerNav}</header>
 
           <main ref={boundsRef} className="relative isolate min-h-0 flex-1">
             {/* Croquis décoratifs */}
@@ -575,7 +593,7 @@ export function HomePage() {
       ) : (
         /* ——— Écran d'accueil compact (tablette / mobile) ——— */
         <div ref={boundsRef} className="relative flex h-full flex-col px-4 pb-4 pt-4 sm:px-8">
-          <header className="shrink-0">{nav}</header>
+          <header className="shrink-0">{headerNav}</header>
 
           <main className="flex min-h-0 flex-1 flex-col justify-center gap-[clamp(1.25rem,4dvh,2.75rem)] py-4">
             <div className="relative">
