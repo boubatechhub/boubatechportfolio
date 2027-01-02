@@ -87,13 +87,13 @@ export function Panel({
   const containerClass = fullscreen
     ? "pointer-events-none fixed inset-x-0 top-0 flex"
     : isDesktop
-      ? "pointer-events-none fixed inset-x-0 top-0 flex items-center justify-center px-4 pb-5 pt-20"
+      ? "pointer-events-none fixed inset-x-0 top-0 flex items-center justify-center px-4 pb-14 pt-4"
       : "pointer-events-none fixed inset-x-0 top-0 flex items-end";
 
   const panelClass = fullscreen
     ? "pointer-events-auto relative flex h-full w-full flex-col outline-none"
     : isDesktop
-      ? "pointer-events-auto relative flex max-h-[min(44rem,calc(100dvh-10rem))] w-[min(56rem,92vw)] flex-col outline-none"
+      ? "pointer-events-auto relative flex max-h-[min(46rem,calc(100dvh-9rem))] w-[min(56rem,92vw)] flex-col outline-none"
       : "pointer-events-auto relative flex h-[calc(100%-2.5rem)] w-full flex-col outline-none";
 
   const surfaceClass = fullscreen
